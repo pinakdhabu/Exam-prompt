@@ -1,6 +1,6 @@
 # Generated Examples — Real Question Papers & PDFs
 
-> **48 sample question papers** with solutions covering FE, SE, TE, BE (Computer Engineering). **16
+> **49 sample question papers** (48 subjects) with solutions covering FE, SE, TE, BE (Computer Engineering). **16
 > auto-generated PDFs** via the `convert-to-pdf.js` pipeline (Playwright + marked). Proof that the
 > Exam Prompt skill system generates **real, exam-ready materials**.
 
@@ -15,9 +15,9 @@
 | **TE**    | SEM 5        | 4               |   4    |     4     |
 | **TE**    | SEM 6        | 3               |   3    |     3     |
 | **TE**    | Electives    | 6               |   6    |     6     |
-| **BE**    | SEM 7        | 3               |   3    |     3     |
+| **BE**    | SEM 7        | 3               |   4    |     3     |
 | **BE**    | SEM 8        | 2               |   2    |     2     |
-| **Total** | —            | **48 subjects** | **48** |  **48**   |
+| **Total** | —            | **48 subjects** | **49** |  **48**   |
 
 ## 🖨️ Auto-Generated PDFs
 

@@ -36,6 +36,6 @@
 - 33 use cases
 - 8 CI/CD workflows
 - 8 agent platforms configured
-- 50+ subjects covered
-- 100+ sample papers with solutions
+- 48 subjects covered
+- 49 sample papers, 48 with solutions
 - 0 paid features (forever free)
