@@ -69,6 +69,9 @@ tmp/
 .superpowers/
 docs/superpowers/
 
+# Converter compilation cache (regenerable)
+.cache/
+
 # Root-level generated/test artifacts (keep samples in generated-examples/)
 /quickstart-sample.pdf
 /_test_font_out*.pdf
