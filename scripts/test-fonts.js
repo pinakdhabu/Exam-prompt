@@ -40,7 +40,7 @@ const FONT_TESTS = [
   { dir: 'noto-sans-armenian',   file: 'NotoSansArmenian-Regular.ttf',      family: 'Noto Sans Armenian',    label: 'Noto Sans Armenian',              sample: 'Բարեւ աշխարհ հայերէն Ա Բ Գ Դ Ե Զ Է Ը Թ Ժ' },
   { dir: 'noto-sans-georgian',   file: 'NotoSansGeorgian-Regular.ttf',      family: 'Noto Sans Georgian',    label: 'Noto Sans Georgian',              sample: 'გამარჯობა მსოფლიო ა ბ გ დ ე ვ ზ თ ი კ' },
   { dir: 'noto-sans-ethiopic',   file: 'NotoSansEthiopic-Regular.ttf',      family: 'Noto Sans Ethiopic',    label: 'Noto Sans Ethiopic',              sample: 'ሰላም ዓለም አማርኛ ሀ ለ ሐ መ ሠ ረ ሰ ሸ ቀ በ ተ ኀ ነ' },
-  { dir: 'opendyslexic',         file: 'OpenDyslexic3-Regular.ttf',         family: 'OpenDyslexic3',         label: 'OpenDyslexic',                    sample: 'The quick brown fox jumps over the lazy dog 1234567890' },
+  { dir: 'opendyslexic',         file: 'OpenDyslexic-Regular.otf',         family: 'OpenDyslexic',         label: 'OpenDyslexic',                    sample: 'The quick brown fox jumps over the lazy dog 1234567890' },
   { dir: 'klee',                 file: 'Klee-Regular.ttf',                  family: 'Klee',                  label: 'Klee (handwriting)',              sample: 'The quick brown fox jumps over the lazy dog' },
   { dir: 'patrick-hand',         file: 'PatrickHand-Regular.ttf',           family: 'Patrick Hand',          label: 'Patrick Hand',                    sample: 'The quick brown fox jumps over the lazy dog' },
   { dir: 'chilanka',             file: 'Chilanka-Regular.ttf',              family: 'Chilanka',              label: 'Chilanka (Malayalam)',            sample: 'അ ആ ഇ ഈ ഉ ഊ എ ഏ ഐ ഒ ഓ ക ഖ ഗ ഘ ന പ ഫ ബ ഭ' },

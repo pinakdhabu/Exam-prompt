@@ -7,17 +7,18 @@
 #
 # Usage:
 #   bash scripts/download-fonts.sh           # download all fonts
-#   bash scripts/download-fonts.sh noto-only  # download only Noto
+#   bash scripts/download-fonts.sh noto-only  # download only Noto families
 #
-# DejaVu, Times New Roman, Caskaydia, STIX Two Math, TeX Gyre Termes
-# Math are already bundled in fonts/.
+# Every download is validated by font magic bytes (TTF 00 01 00 00 / OTF
+# 'OTTO' / ...). Files that are actually HTML error pages — a past bug where
+# github.com/.../raw/... URLs saved blob pages as .ttf — are re-downloaded.
 # ============================================================
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FONTS_DIR="$REPO_ROOT/fonts"
+NOTO_ONLY="${1:-}"
 
-# Detect OS
 case "$(uname -s)" in
   Linux*)   OS="linux" ;;
   Darwin*)  OS="macos" ;;
@@ -32,118 +33,141 @@ echo ""
 
 mkdir -p "$FONTS_DIR"
 
-# ─── Helper: download a font if not present ────────────
-download_google_font_direct() {
-  local dirname="$1" filename="$2"
-  local target="$FONTS_DIR/$dirname/$filename"
-  if [ -f "$target" ]; then
-    echo "  ✅ $dirname/$filename already exists"
+# ─── Helpers ───────────────────────────────────────────────
+font_is_valid() {
+  local f="$1"
+  [ -f "$f" ] && [ -s "$f" ] || return 1
+  local sig
+  sig=$(head -c 4 "$f" | od -An -tx1 | tr -d ' \n')
+  case "$sig" in
+    00010000|4f54544f|74727565|74746366|774f4632|774f4646) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+fetch_font() { # <dir> <filename> <url>
+  local dir="$1" file="$2" url="$3"
+  local target="$FONTS_DIR/$dir/$file"
+  mkdir -p "$FONTS_DIR/$dir"
+  if font_is_valid "$target"; then
+    echo "  ✅ $dir/$file already exists"
     return 0
   fi
-  mkdir -p "$FONTS_DIR/$dirname"
-  local url="https://github.com/google/fonts/raw/main/ofl/$dirname/$filename"
-  echo "  ⬇️  Downloading $dirname/$filename..."
+  echo "  ⬇️  Downloading $dir/$file..."
   if command -v curl &>/dev/null; then
-    curl -sL -o "$target" "$url"
+    curl -sfL -o "$target" "$url" || { echo "  ❌ Failed: $dir/$file"; return 1; }
   elif command -v wget &>/dev/null; then
-    wget -q -O "$target" "$url"
+    wget -q -O "$target" "$url" || { echo "  ❌ Failed: $dir/$file"; return 1; }
   else
     echo "  ❌ Need curl or wget to download fonts"
     return 1
   fi
-  if [ -f "$target" ] && [ -s "$target" ]; then
-    echo "  ✅ $dirname/$filename downloaded ($(du -h "$target" | cut -f1))"
+  if font_is_valid "$target"; then
+    echo "  ✅ $dir/$file downloaded"
   else
-    echo "  ❌ Failed to download $dirname/$filename"
+    echo "  ❌ $dir/$file is not a valid font (HTML error page?) — deleting"
+    rm -f "$target"
     return 1
   fi
 }
 
-# ─── Noto Devanagari (Hindi/Marathi/Sanskrit) ──────────
-echo "[1/6] Noto Devanagari (Indian script support)..."
-download_google_font_direct "notosansdevanagari" "NotoSansDevanagari-Regular.ttf"
-download_google_font_direct "notosansdevanagari" "NotoSansDevanagari-Bold.ttf"
-download_google_font_direct "notoserifdevanagari" "NotoSerifDevanagari-Regular.ttf"
-download_google_font_direct "notoserifdevanagari" "NotoSerifDevanagari-Bold.ttf"
+# Download static Regular/Bold TTFs from the Google Fonts css2 API.
+# Empty UA makes Google serve one full TTF per weight (no subsetting).
+download_google_static() { # <family+-encoded> <dir> <file-prefix> [weights] [suffix1,suffix2]
+  local family="$1" dir="$2" prefix="$3"
+  local weights="${4:-400;700}" suffixes="${5:-Regular,Bold}"
+  local css urls
+  css=$(curl -sf -A "" "https://fonts.googleapis.com/css2?family=${family}:wght@${weights}") || return 1
+  urls=$(printf '%s' "$css" | grep -o 'https://[^)]*' || true)
+  local -a suffixArr
+  IFS=',' read -ra suffixArr <<< "$suffixes"
+  local i url
+  for i in "${!suffixArr[@]}"; do
+    url=$(printf '%s\n' "$urls" | sed -n "$((i + 1))p")
+    [ -n "$url" ] || { echo "  ❌ No GF URL for $family (${suffixArr[$i]})"; return 1; }
+    fetch_font "$dir" "${prefix}-${suffixArr[$i]}.ttf" "$url"
+  done
+}
 
-# ─── Shobhika (IIT Bombay — Sanskrit/Marathi) ──────────
-echo "[2/6] Shobhika (IIT Bombay Sanskrit)..."
-mkdir -p "$FONTS_DIR/shobhika"
-for f in Shobhika-Regular.otf Shobhika-Bold.otf; do
-  target="$FONTS_DIR/shobhika/$f"
-  if [ ! -f "$target" ]; then
-    echo "  ⬇️  Downloading shobhika/$f..."
-    curl -sL -o "$target" "https://github.com/Sandhi-IITBombay/Shobhika/raw/master/$f"
-    [ -f "$target" ] && [ -s "$target" ] && echo "  ✅ shobhika/$f downloaded" || echo "  ❌ shobhika/$f failed"
-  else
-    echo "  ✅ shobhika/$f already exists"
-  fi
-done
+download_google_raw() { # <google-dir> <filename> <dest-dir>
+  local gdir="$1" file="$2" dir="$3"
+  fetch_font "$dir" "$file" "https://raw.githubusercontent.com/google/fonts/main/ofl/$gdir/$file"
+}
 
-# ─── Mukta (Ek Type — multi-script Indian) ─────────────
-echo "[3/6] Mukta (Ek Type multi-script)..."
-mkdir -p "$FONTS_DIR/mukta"
-for f in Mukta-Regular.ttf Mukta-Bold.ttf; do
-  target="$FONTS_DIR/mukta/$f"
-  if [ ! -f "$target" ]; then
-    echo "  ⬇️  Downloading mukta/$f..."
-    curl -sL -o "$target" "https://github.com/EkType/Mukta/raw/2.203/fonts/ttf/$f"
-    [ -f "$target" ] && [ -s "$target" ] && echo "  ✅ mukta/$f downloaded" || echo "  ❌ mukta/$f failed"
-  else
-    echo "  ✅ mukta/$f already exists"
-  fi
-done
+# ─── [1/6] Noto script families (Google Fonts statics) ─────
+echo "[1/6] Noto script families..."
+download_google_static "Noto+Sans+Devanagari"   "noto-sans-devanagari"   "NotoSansDevanagari"
+download_google_static "Noto+Serif+Devanagari"  "noto-serif-devanagari"  "NotoSerifDevanagari"
+download_google_static "Noto+Sans+Bengali"      "noto-sans-bengali"      "NotoSansBengali"
+download_google_static "Noto+Sans+Gurmukhi"     "noto-sans-gurmukhi"     "NotoSansGurmukhi"
+download_google_static "Noto+Sans+Gujarati"     "noto-sans-gujarati"     "NotoSansGujarati"
+download_google_static "Noto+Sans+Oriya"        "noto-sans-oriya"        "NotoSansOriya"
+download_google_static "Noto+Sans+Tamil"        "noto-sans-tamil"        "NotoSansTamil"
+download_google_static "Noto+Sans+Telugu"       "noto-sans-telugu"       "NotoSansTelugu"
+download_google_static "Noto+Sans+Kannada"      "noto-sans-kannada"      "NotoSansKannada"
+download_google_static "Noto+Sans+Malayalam"    "noto-sans-malayalam"    "NotoSansMalayalam"
+download_google_static "Noto+Sans+Sinhala"      "noto-sans-sinhala"      "NotoSansSinhala"
+download_google_static "Noto+Naskh+Arabic"      "noto-sans-arabic"       "NotoNaskhArabic"
+download_google_static "Noto+Sans+Hebrew"       "noto-sans-hebrew"       "NotoSansHebrew"
+download_google_static "Noto+Sans+Thai"         "noto-sans-thai"         "NotoSansThai"
+download_google_static "Noto+Sans+Lao"          "noto-sans-lao"          "NotoSansLao"
+download_google_static "Noto+Sans+Khmer"        "noto-sans-khmer"        "NotoSansKhmer"
+download_google_static "Noto+Sans+Myanmar"      "noto-sans-myanmar"      "NotoSansMyanmar"
+download_google_static "Noto+Sans+Armenian"     "noto-sans-armenian"     "NotoSansArmenian"
+download_google_static "Noto+Sans+Georgian"     "noto-sans-georgian"     "NotoSansGeorgian"
+download_google_static "Noto+Sans+Ethiopic"     "noto-sans-ethiopic"     "NotoSansEthiopic"
 
-# ─── OpenDyslexic (accessibility) ──────────────────────
-echo "[4/6] OpenDyslexic (dyslexia-friendly)..."
-mkdir -p "$FONTS_DIR/opendyslexic"
-for f in OpenDyslexic3-Regular.ttf OpenDyslexic3-Bold.ttf OpenDyslexic3-Italic.ttf; do
-  target="$FONTS_DIR/opendyslexic/$f"
-  if [ ! -f "$target" ]; then
-    echo "  ⬇️  Downloading opendyslexic/$f..."
-    curl -sL -o "$target" "https://github.com/antijingoist/opendyslexic/raw/main/compressed/$f"
-    [ -f "$target" ] && [ -s "$target" ] && echo "  ✅ opendyslexic/$f downloaded" || echo "  ❌ opendyslexic/$f failed"
-  else
-    echo "  ✅ opendyslexic/$f already exists"
-  fi
-done
-
-# ─── Klee + Patrick Hand (handwriting) ─────────────────
-echo "[5/6] Handwriting fonts (Klee, Patrick Hand)..."
-mkdir -p "$FONTS_DIR/klee"
-for f in Klee-Regular.ttf Klee-Bold.ttf Klee-SemiBold.ttf; do
-  target="$FONTS_DIR/klee/$f"
-  if [ ! -f "$target" ]; then
-    echo "  ⬇️  Downloading klee/$f..."
-    curl -sL -o "$target" "https://github.com/fontworks-fonts/Klee/raw/master/fonts/ttf/$f"
-    [ -f "$target" ] && [ -s "$target" ] && echo "  ✅ klee/$f downloaded" || echo "  ❌ klee/$f failed"
-  else
-    echo "  ✅ klee/$f already exists"
-  fi
-done
-download_google_font_direct "patrickhand" "PatrickHand-Regular.ttf"
-
-# ─── Chilanka (Malayalam) ──────────────────────────────
-echo "[6/6] Chilanka (Malayalam handwriting)..."
-mkdir -p "$FONTS_DIR/chilanka"
-target="$FONTS_DIR/chilanka/Chilanka-Regular.ttf"
-if [ ! -f "$target" ]; then
-  echo "  ⬇️  Downloading chilanka/Chilanka-Regular.ttf..."
-  curl -sL -o "$target" "https://smc.org.in/downloads/fonts/chilanka/Chilanka-Regular.ttf"
-  [ -f "$target" ] && [ -s "$target" ] && echo "  ✅ chilanka downloaded" || echo "  ❌ chilanka failed"
-else
-  echo "  ✅ chilanka already exists"
+if [ "$NOTO_ONLY" = "noto-only" ]; then
+  echo "=== Noto-only download complete ==="
+  exit 0
 fi
 
-# ─── CJK Bold weights (download-only, not bundled — too large for git) ──
+# ─── [2/6] TeX Gyre Termes (CTAN) ──────────────────────────
+echo "[2/6] TeX Gyre Termes..."
+for f in texgyretermes-regular.otf texgyretermes-bold.otf texgyretermes-italic.otf texgyretermes-bolditalic.otf; do
+  fetch_font "termes" "$f" "https://mirrors.ctan.org/fonts/tex-gyre/opentype/$f"
+done
+
+# ─── [3/6] Shobhika (IIT Bombay — release zip) ─────────────
+echo "[3/6] Shobhika..."
+if font_is_valid "$FONTS_DIR/shobhika/Shobhika-Regular.otf" && font_is_valid "$FONTS_DIR/shobhika/Shobhika-Bold.otf"; then
+  echo "  ✅ shobhika/Shobhika-Regular.otf already exists"
+else
+  tmpdir="$(mktemp -d)"
+  curl -sfL -o "$tmpdir/shobhika.zip" "https://github.com/Sandhi-IITBombay/Shobhika/releases/download/v1.05/Shobhika-1.05.zip"
+  unzip -j -o "$tmpdir/shobhika.zip" "*/Shobhika-Regular.otf" "*/Shobhika-Bold.otf" -d "$FONTS_DIR/shobhika" >/dev/null
+  rm -rf "$tmpdir"
+  font_is_valid "$FONTS_DIR/shobhika/Shobhika-Regular.otf" || { echo "  ❌ Shobhika-Regular invalid after download"; exit 1; }
+  font_is_valid "$FONTS_DIR/shobhika/Shobhika-Bold.otf" || { echo "  ❌ Shobhika-Bold invalid after download"; exit 1; }
+  echo "  ✅ shobhika downloaded from release v1.05"
+fi
+
+# ─── [4/6] Mukta (Google Fonts statics) ────────────────────
+echo "[4/6] Mukta..."
+download_google_static "Mukta" "mukta" "Mukta"
+
+# ─── [5/6] Handwriting + accessibility ─────────────────────
+echo "[5/6] OpenDyslexic, Klee One, Patrick Hand, Kalam, Caveat, Chilanka..."
+for f in OpenDyslexic-Regular.otf OpenDyslexic-Bold.otf OpenDyslexic-Italic.otf; do
+  fetch_font "opendyslexic" "$f" "https://raw.githubusercontent.com/antijingoist/opendyslexic/main/compiled/$f"
+done
+download_google_static "Klee+One" "klee" "Klee" "400;600" "Regular,SemiBold"
+download_google_raw "patrickhand" "PatrickHand-Regular.ttf" "patrick-hand"
+download_google_raw "kalam" "Kalam-Regular.ttf" "kalam"
+download_google_raw "kalam" "Kalam-Bold.ttf" "kalam"
+download_google_raw "kalam" "Kalam-Light.ttf" "kalam"
+fetch_font "caveat" "Caveat-Variable.ttf" "https://raw.githubusercontent.com/google/fonts/main/ofl/caveat/Caveat%5Bwght%5D.ttf"
+fetch_font "chilanka" "Chilanka-Regular.ttf" "https://smc.org.in/downloads/fonts/chilanka/Chilanka-Regular.ttf"
+
+# ─── [6/6] CJK Bold weights (download-only, not bundled) ───
 cjk_downloaded=0
 cjk_skipped=0
-echo "[7/6] CJK Bold fonts (download-only — ~15 MB each)..."
+echo "[6/6] CJK Bold fonts (download-only — ~15 MB each)..."
 download_cjk_bold() {
   local variant="$1" dirname="$2"
   local filename="NotoSansCJK${variant}-Bold.otf"
   local target="$FONTS_DIR/$dirname/$filename"
-  if [ -f "$target" ]; then
+  if font_is_valid "$target"; then
     echo "  ✅ $dirname/$filename already exists"
     cjk_skipped=$((cjk_skipped + 1))
     return 0
@@ -153,28 +177,14 @@ download_cjk_bold() {
   local zip_url="https://github.com/notofonts/noto-cjk/releases/download/Sans2.004/03_NotoSansCJK${variant}.zip"
   local tmpdir
   tmpdir="$(mktemp -d)"
-  if command -v curl &>/dev/null; then
-    curl -sL -o "$tmpdir/cjk.zip" "$zip_url"
-  elif command -v wget &>/dev/null; then
-    wget -q -O "$tmpdir/cjk.zip" "$zip_url"
-  else
-    echo "  ❌ Need curl or wget"
-    rm -rf "$tmpdir"
-    return 1
-  fi
-  if command -v unzip &>/dev/null; then
-    unzip -j "$tmpdir/cjk.zip" "*/$filename" -d "$FONTS_DIR/$dirname" 2>/dev/null
-  else
-    echo "  ❌ Need unzip"
-    rm -rf "$tmpdir"
-    return 1
-  fi
+  curl -sfL -o "$tmpdir/cjk.zip" "$zip_url" || wget -q -O "$tmpdir/cjk.zip" "$zip_url"
+  unzip -j "$tmpdir/cjk.zip" "*/$filename" -d "$FONTS_DIR/$dirname" 2>/dev/null
   rm -rf "$tmpdir"
-  if [ -f "$target" ] && [ -s "$target" ]; then
-    echo "  ✅ $dirname/$filename downloaded ($(du -h "$target" | cut -f1))"
+  if font_is_valid "$target"; then
+    echo "  ✅ $dirname/$filename downloaded"
     cjk_downloaded=$((cjk_downloaded + 1))
   else
-    echo "  ❌ Failed to download $dirname/$filename"
+    echo "  ❌ $dirname/$filename failed"
     return 1
   fi
 }
@@ -190,7 +200,6 @@ echo "  Check fonts/ for available fonts."
 echo "  Total size: $(du -sh "$FONTS_DIR" | cut -f1)"
 echo ""
 
-# ─── System-specific instructions ──────────────────────
 case "$OS" in
   linux)
     echo "TIP: Install system fonts for full support:"

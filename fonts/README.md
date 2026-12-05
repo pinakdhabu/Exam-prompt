@@ -56,7 +56,7 @@ scripts for others.
 | Directory                       | Font                                      | License | Script Coverage                                  |
 | ------------------------------- | ----------------------------------------- | :-----: | ------------------------------------------------ |
 | `fonts/termes/`                 | TeX Gyre Termes (4 variants)              |   GFL   | Latin, Greek, Cyrillic                           |
-| `fonts/dejavu/`                 | DejaVu Sans/Serif/Mono (22 variants)      | SIL OFL | Latin, Greek, Cyrillic, IPA                      |
+| `fonts/dejavu/`                 | DejaVu Sans/Serif/Mono (12 variants)      | SIL OFL | Latin, Greek, Cyrillic, IPA                      |
 | `fonts/caskaydia/`              | CaskaydiaCove Nerd Font Mono (4 variants) |   MIT   | Latin (monospace)                                |
 | `fonts/termes-math/`            | TeX Gyre Termes Math                      |   GFL   | Math symbols                                     |
 | `fonts/noto-sans-devanagari/`   | Noto Sans Devanagari (2 variants)         | SIL OFL | Devanagari                                       |
@@ -87,7 +87,7 @@ scripts for others.
 | `fonts/noto-sans-georgian/`     | Noto Sans Georgian (2 variants)           | SIL OFL | Georgian                                         |
 | `fonts/noto-sans-ethiopic/`     | Noto Sans Ethiopic (2 variants)           | SIL OFL | Ethiopic                                         |
 | `fonts/opendyslexic/`           | OpenDyslexic (3 variants)                 | SIL OFL | Latin (accessibility)                            |
-| `fonts/klee/`                   | Klee by Fontworks (3 variants)            | SIL OFL | Latin (handwriting)                              |
+| `fonts/klee/`                   | Klee One by Fontworks (2 variants)        | SIL OFL | Latin (handwriting)                              |
 | `fonts/patrick-hand/`           | Patrick Hand                              | SIL OFL | Latin (handwriting)                              |
 | `fonts/chilanka/`               | Chilanka by SMC                           | SIL OFL | Malayalam (handwriting)                          |
 | `fonts/STIXTwoMath-Regular.ttf` | STIX Two Math                             | SIL OFL | Math symbols                                     |
@@ -107,7 +107,7 @@ scripts for others.
 | **CJK**                  | `'Noto Sans CJK SC'`, `'Noto Sans CJK TC'`, `'Noto Sans CJK JP'`, `'Noto Sans CJK KR'`, `'Noto Sans CJK HK'` |
 | shobhika                 | `'Shobhika'`                                                                                                 |
 | mukta                    | `'Mukta'`                                                                                                    |
-| opendyslexic             | `'OpenDyslexic3'`                                                                                            |
+| opendyslexic             | `'OpenDyslexic'`                                                                                             |
 | klee                     | `'Klee'`                                                                                                     |
 | patrick-hand             | `'Patrick Hand'`                                                                                             |
 | chilanka                 | `'Chilanka'`                                                                                                 |
