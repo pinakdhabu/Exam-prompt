@@ -62,6 +62,7 @@
     "diagram:render": "node scripts/diagram-gen.js",
     "diagram:watch": "node scripts/diagram-gen.js --watch",
     "diagram:formats": "node scripts/diagram-gen.js --list-formats",
+    "sync:architectures": "node scripts/sync-architectures.js",
     "codespaces": "echo 'Ready! Run: bash scripts/validate-skills.sh'",
     "test:fetch": "node scripts/fetch-qp.js --semester 5 --list",
     "check:schemas": "npm run validate:skills -- --json && node -e \"try{require('ajv')}catch(e){console.log('Install ajv: npm install ajv');process.exit(1)}\"",
