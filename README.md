@@ -1,8 +1,8 @@
 # Universal Exam Prompt — Ultimate A+ Answer System for Any University Worldwide
 
 ![Skills](https://img.shields.io/badge/skills-30-blue?style=flat-square)
-![Subjects](https://img.shields.io/badge/subjects-50+-orange?style=flat-square)
-![Papers](https://img.shields.io/badge/sample_papers-96-green?style=flat-square)
+![Subjects](https://img.shields.io/badge/subjects-48-orange?style=flat-square)
+![Papers](https://img.shields.io/badge/sample_papers-49-green?style=flat-square)
 ![PDFs](https://img.shields.io/badge/generated_pdfs-16-red?style=flat-square)
 ![Solutions](https://img.shields.io/badge/solutions-48-orange?style=flat-square)
 ![Rolling](https://img.shields.io/badge/release-rolling-ff69b4?style=flat-square)

@@ -137,11 +137,11 @@ const required = [
   ['shobhika', 'Shobhika-Bold.otf'],
   ['mukta', 'Mukta-Regular.ttf'],
   ['mukta', 'Mukta-Bold.ttf'],
-  ['opendyslexic', 'OpenDyslexic3-Regular.ttf'],
-  ['opendyslexic', 'OpenDyslexic3-Bold.ttf'],
-  ['opendyslexic', 'OpenDyslexic3-Italic.ttf'],
+  ['opendyslexic', 'OpenDyslexic-Regular.otf'],
+  ['opendyslexic', 'OpenDyslexic-Bold.otf'],
+  ['opendyslexic', 'OpenDyslexic-Italic.otf'],
   ['klee', 'Klee-Regular.ttf'],
-  ['klee', 'Klee-Bold.ttf'],
+  ['klee', 'Klee-SemiBold.ttf'],
   ['patrick-hand', 'PatrickHand-Regular.ttf'],
   ['chilanka', 'Chilanka-Regular.ttf'],
   ['noto-sans-bengali', 'NotoSansBengali-Regular.ttf'],
@@ -168,17 +168,36 @@ const required = [
   ['noto-sans-georgian', 'NotoSansGeorgian-Regular.ttf'],
   ['noto-sans-ethiopic', 'NotoSansEthiopic-Regular.ttf'],
 ];
+const FONT_SIGS = new Set(['00010000', '4f54544f', '74727565', '74746366', '774f4632', '774f4646']);
+function fontMagicOk(fp) {
+  try {
+    const b = fs.readFileSync(fp);
+    return b.length >= 100 && FONT_SIGS.has(b.subarray(0, 4).toString('hex'));
+  } catch { return false; }
+}
 const missingFonts = [];
 for (const [subdir, file] of required) {
   const fp = path.join(fontsDir, subdir, file);
   if (!fs.existsSync(fp)) {
     missingFonts.push(`${subdir}/${file}`);
+  } else if (!fontMagicOk(fp)) {
+    missingFonts.push(`${subdir}/${file} (invalid font data)`);
   }
 }
-if (missingFonts.length === 0) {
+// Scan every font file under fonts/: HTML-corrupted downloads must fail loudly.
+const corruptFonts = [];
+(function walk(dir) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walk(p);
+    else if (/\.(ttf|otf)$/i.test(e.name) && !fontMagicOk(p)) corruptFonts.push(path.relative(path.resolve(ROOT), p));
+  }
+})(fontsDir);
+if (missingFonts.length === 0 && corruptFonts.length === 0) {
   ok(`All essential fonts present (${required.length} files)`);
 } else {
-  fail(`Missing fonts: ${missingFonts.join(', ')}`);
+  fail(`Missing/invalid fonts: ${missingFonts.join(', ')}`);
+  if (corruptFonts.length) fail(`${corruptFonts.length} corrupt font file(s): ${corruptFonts.join(', ')}`);
 }
 
 // ─── Results ──────────────────────────────────────────

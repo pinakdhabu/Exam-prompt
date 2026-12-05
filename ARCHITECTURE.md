@@ -38,6 +38,7 @@ instructions:
 
 ```
 skills/
+├── agent-normalizer/SKILL.md        # Agent detection + config mapping
 ├── answer-writer/SKILL.md           # A+ exam answers
 ├── notes-generator/SKILL.md         # 12+ note formats
 ├── pyq-analyzer/SKILL.md            # PYQ statistics

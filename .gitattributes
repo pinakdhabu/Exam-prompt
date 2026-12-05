@@ -1,0 +1,19 @@
+# Normalize text to LF in the repo; Windows checkouts stay LF (PS5.1/Bash safe).
+* text=auto eol=lf
+
+# Binary assets — never line-ending convert.
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.zip binary
+
+# Windows batch files must stay CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
